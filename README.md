@@ -59,7 +59,7 @@ cd glint
 
 ## Family
 
-Small, fast, calm Windows tools: [Mote](https://github.com/nihat3371/mote) (Markdown reader) · Glint.
+Small, fast, calm Windows tools: [Mote](https://github.com/nihat3371/mote) (Markdown reader) · Glint · [Prism](https://github.com/nihat3371/prism) (batch image converter) · [Snip](https://github.com/nihat3371/snip) (screenshot to clipboard).
 
 ## License
 
