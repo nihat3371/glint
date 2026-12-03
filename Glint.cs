@@ -50,6 +50,7 @@ static class App
     {
         args = ApplyFlags(args);
         if (args.Length >= 2 && args[0] == "--focustest") { FocusTest(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "--idletest") { IdleTest(args[1]); return; }
         if (args.Length >= 2 && (args[0] == "--demo" || args[0] == "--test"))
         {
             Application.ThreadException += (s, e) => { File.WriteAllText(args[args.Length - 1] + ".err.txt", e.Exception.ToString()); Environment.Exit(1); };
@@ -100,6 +101,45 @@ static class App
                 File.WriteAllText(outTxt, "focus=" + cls + " value=" + f.InputValue());
                 f.Shutdown(); Application.ExitThread();
             }
+        };
+        t.Start();
+        Application.Run();
+    }
+
+    // Hidden-desktop test of the idle cleanup: open chat (warms claude.exe), hide it, and check that
+    // after the (shortened) idle delay the window is disposed and no claude.exe child is left.
+    static void IdleTest(string outTxt)
+    {
+        SetProcessDPIAware();
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        S = Settings.Load();
+        ChatForm.IdleCloseMs = 4000;
+        var f = new ChatForm();
+        var log = new StringBuilder();
+        Func<string> mem = delegate
+        {
+            var me = Process.GetCurrentProcess(); me.Refresh();
+            int kids = 0; long kidMb = 0;
+            foreach (var p in Process.GetProcessesByName("claude"))
+                try
+                {
+                    using (var q = new System.Management.ManagementObjectSearcher("SELECT ParentProcessId FROM Win32_Process WHERE ProcessId=" + p.Id))
+                        foreach (System.Management.ManagementObject o in q.Get())
+                            if (Convert.ToInt32(o["ParentProcessId"]) == me.Id) { kids++; kidMb += p.WorkingSet64 >> 20; }
+                }
+                catch { }
+            return "glintWS=" + (me.WorkingSet64 >> 20) + "MB claudeChildren=" + kids + " (" + kidMb + "MB) chatDisposed=" + f.IsDisposed;
+        };
+        int step = 0;
+        var t = new System.Windows.Forms.Timer { Interval = 1000 };
+        t.Tick += delegate
+        {
+            step++;
+            if (step == 1) f.NewConversation(new Bitmap(800, 500), "Test", "");
+            else if (step == 9) { log.AppendLine("open:   " + mem()); f.Hide(); }
+            else if (step == 11) log.AppendLine("hidden: " + mem());
+            else if (step == 16) { log.AppendLine("after:  " + mem()); File.WriteAllText(outTxt, log.ToString()); t.Stop(); Application.ExitThread(); }
         };
         t.Start();
         Application.Run();

@@ -72,6 +72,18 @@ class ChatForm : Form
         };
         KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { e.Handled = true; Hide(); } };
 
+        // Hidden for a while -> free the warm claude.exe (~180 MB) and this window (~50 MB).
+        // The tray makes a new ChatForm on the next hotkey.
+        idle.Interval = IdleCloseMs;
+        idle.Tick += delegate
+        {
+            if (Visible || busy) return;
+            idle.Stop(); Shutdown();
+            GC.Collect(); GC.WaitForPendingFinalizers();
+            SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1)); // hand idle pages back to Windows now
+        };
+        VisibleChanged += delegate { if (Visible || OffScreen || quitting) idle.Stop(); else idle.Start(); };
+
         web.DocumentText = "<!DOCTYPE html><html" + (dark ? " class=\"dark\"" : "") +
             "><head><meta charset='utf-8'><meta http-equiv='X-UA-Compatible' content='IE=edge'><style>" +
             Css + "</style></head><body>" + BodyHtml() + "<script type='text/javascript'>" + ScriptJs() + "</script></body></html>";
@@ -109,8 +121,13 @@ class ChatForm : Form
         if (dark) { int on = 1; DwmSetWindowAttribute(Handle, 20, ref on, 4); }
     }
 
+    [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+    public static int IdleCloseMs = 3 * 60 * 1000;
+    readonly System.Windows.Forms.Timer idle = new System.Windows.Forms.Timer();
+
     public void Shutdown()
     {
+        idle.Stop();
         quitting = true;
         if (be != null) be.Dispose();
         Close();

@@ -17,6 +17,7 @@ Glint sits in the tray. One hotkey grabs the active window, opens a small chat n
 - **Token-aware**: the screenshot is cropped to the active window, downscaled (1280 px long edge, JPEG) and sent only once per capture. A short system prompt, prompt caching, trimmed history and an answer cap keep requests small. Every answer shows its tokens, approximate cost and your 5-hour limit usage.
 - **Uses your Claude subscription**: by default Glint talks to the [Claude Code](https://claude.com/claude-code) CLI, so there is no extra bill. An Anthropic API key also works (billed separately by Anthropic).
 - **Plays nice with editors**: in VS Code, Visual Studio, JetBrains IDEs, Notepad++ and Sublime, `Ctrl+Space` is passed through for autocomplete; use `Ctrl+Alt+Space` there.
+- **Light when idle**: about 13 MB in the tray. A few minutes after you hide the chat, Glint closes it and the Claude Code process it kept warm.
 - **Markdown answers** with code highlighting and one-click copy, light and dark theme following Windows, English or Turkish UI following Windows.
 
 ## Download
