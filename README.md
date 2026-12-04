@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="48" alt="Glint"></p>
+<p align="center"><img src="docs/banner.png" alt="Glint"></p>
 
 # Glint
 
